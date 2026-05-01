@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Roboflow Quick Tagger – Options</title>
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Header -->
+  <header>
+    <div>
+      <h1>🏷️ Roboflow Quick Tagger</h1>
+      <p>Manage your annotation tags – stored locally in your browser</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-success" id="btn-save-all">💾 Save All</button>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-label">Total Tags</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-types">0</div>
+        <div class="stat-label">Waste Types</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Filter by Type</div>
+      <div class="type-pill-list" id="type-pill-list"></div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Add Tag -->
+    <div class="card">
+      <h2>➕ Add New Tag</h2>
+      <div class="form-row">
+        <div class="field">
+          <label>Content (tag label)</label>
+          <input type="text" id="new-content" placeholder="e.g. Plastic Bottle" />
+        </div>
+        <div class="field">
+          <label>Type</label>
+          <select id="new-type">
+            <option value="glass">Glass</option>
+            <option value="metal">Metal</option>
+            <option value="paper">Paper</option>
+            <option value="plastic" selected>Plastic</option>
+            <option value="trash">Trash</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Description (optional)</label>
+          <input type="text" id="new-desc" placeholder="e.g. Plastic Condition" />
+        </div>
+        <button class="btn btn-primary" id="btn-add">Add Tag</button>
+      </div>
+    </div>
+
+    <!-- Tag Table -->
+    <div class="card">
+      <h2>📋 All Tags</h2>
+
+      <div class="table-toolbar">
+        <input type="text" id="search-tags" placeholder="🔍  Search tags…" />
+        <div class="toolbar-right">
+          <button class="btn btn-ghost btn-sm" id="btn-sort-type">Sort by Type</button>
+          <button class="btn btn-ghost btn-sm" id="btn-sort-content">Sort A→Z</button>
+          <button class="btn btn-danger  btn-sm" id="btn-clear-all">🗑 Clear All</button>
+        </div>
+      </div>
+
+      <div class="filter-chips" id="filter-chips"></div>
+
+      <div class="tag-table-wrap">
+        <table id="tag-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Content</th>
+              <th>Type</th>
+              <th>Description</th>
+              <th>Uses</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tag-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Import / Export -->
+    <div class="card">
+      <h2>📦 Import / Export</h2>
+      <p style="font-size:12px;color:#666;margin-bottom:12px;">
+        Export your tags as JSON, or import a list from your Firebase export or a custom JSON array.
+        Each item needs at least a <code>content</code> field. Optional fields: <code>type</code>, <code>desc</code> / <code>Desc</code>, <code>copyCount</code>.
+      </p>
+      <textarea id="json-area" placeholder='[
+  { "content": "Plastic Bottle", "type": "plastic", "desc": "Plastic Condition" },
+  { "content": "Glass Jar",      "type": "glass",   "desc": "Glass Condition"   }
+]'></textarea>
+      <div class="json-actions">
+        <button class="btn btn-warning" id="btn-import">📥 Import JSON</button>
+        <button class="btn btn-ghost"   id="btn-export">📤 Export JSON</button>
+        <button class="btn btn-ghost"   id="btn-copy-json">📋 Copy to Clipboard</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let tags = [];           // flat array of { content, type, desc, copyCount }
+let activeTypeFilter = 'all';
+let searchQuery = '';
+
+const TYPE_COLORS = {
+  glass:   '#4FC3F7',
+  metal:   '#9E9E9E',
+  paper:   '#8BC34A',
+  plastic: '#FF9800',
+  trash:   '#F44336',
+  unknown: '#607D8B'
+};
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = ''; }, 2800);
+}
+
+// ─── Storage ──────────────────────────────────────────────────────────────────
+function loadFromStorage() {
+  chrome.storage.local.get(['wasteItems'], result => {
+    tags = (result.wasteItems || []).map(normaliseItem);
+    render();
+  });
+}
+
+function saveToStorage(silent = false) {
+  chrome.storage.local.set({ wasteItems: tags }, () => {
+    if (!silent) toast('✅ Tags saved!', 'success');
+  });
+}
+
+function normaliseItem(item) {
+  return {
+    content:   (item.content   || '').trim(),
+    type:      (item.type      || 'unknown').toLowerCase(),
+    desc:      (item.desc || item.Desc || '').trim(),
+    copyCount: item.copyCount || 0
+  };
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function render() {
+  renderStats();
+  renderTypeChips();
+  renderTable();
+}
+
+function renderStats() {
+  document.getElementById('stat-total').textContent = tags.length;
+  const types = new Set(tags.map(t => t.type));
+  document.getElementById('stat-types').textContent = types.size;
+
+  // Sidebar type pills
+  const pillList = document.getElementById('type-pill-list');
+  pillList.innerHTML = '';
+  const counts = {};
+  tags.forEach(t => { counts[t.type] = (counts[t.type] || 0) + 1; });
+
+  Object.keys(counts).sort().forEach(type => {
+    const pill = document.createElement('div');
+    pill.className = 'type-pill';
+    pill.style.background = TYPE_COLORS[type] || TYPE_COLORS.unknown;
+    pill.innerHTML = `<span>${type.charAt(0).toUpperCase() + type.slice(1)}</span><span class="pill-count">${counts[type]}</span>`;
+    pill.onclick = () => {
+      activeTypeFilter = activeTypeFilter === type ? 'all' : type;
+      renderTable();
+      renderTypeChips();
+    };
+    pillList.appendChild(pill);
+  });
+}
+
+function renderTypeChips() {
+  const container = document.getElementById('filter-chips');
+  container.innerHTML = '';
+
+  const allChip = document.createElement('span');
+  allChip.className = `chip all ${activeTypeFilter !== 'all' ? 'inactive' : ''}`;
+  allChip.textContent = 'All';
+  allChip.onclick = () => { activeTypeFilter = 'all'; renderTable(); renderTypeChips(); };
+  container.appendChild(allChip);
+
+  const types = [...new Set(tags.map(t => t.type))].sort();
+  types.forEach(type => {
+    const chip = document.createElement('span');
+    chip.className = `chip ${activeTypeFilter !== type ? 'inactive' : ''}`;
+    chip.style.background = TYPE_COLORS[type] || TYPE_COLORS.unknown;
+    chip.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+    chip.onclick = () => {
+      activeTypeFilter = activeTypeFilter === type ? 'all' : type;
+      renderTable();
+      renderTypeChips();
+    };
+    container.appendChild(chip);
+  });
+}
+
+function renderTable() {
+  const tbody = document.getElementById('tag-tbody');
+  tbody.innerHTML = '';
+
+  const filtered = tags.filter(t => {
+    const matchType = activeTypeFilter === 'all' || t.type === activeTypeFilter;
+    const q = searchQuery.toLowerCase();
+    const matchSearch = !q ||
+      t.content.toLowerCase().includes(q) ||
+      t.type.toLowerCase().includes(q) ||
+      t.desc.toLowerCase().includes(q);
+    return matchType && matchSearch;
+  });
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No tags found</td></tr>';
+    return;
+  }
+
+  filtered.forEach((item, visualIdx) => {
+    const realIdx = tags.indexOf(item);
+    const tr = document.createElement('tr');
+    tr.dataset.idx = realIdx;
+
+    const color = TYPE_COLORS[item.type] || TYPE_COLORS.unknown;
+
+    tr.innerHTML = `
+      <td style="color:#aaa;font-size:11px">${visualIdx + 1}</td>
+      <td><strong>${escHtml(item.content)}</strong></td>
+      <td><span class="type-badge" style="background:${color}">${escHtml(item.type)}</span></td>
+      <td style="color:#666">${escHtml(item.desc || '—')}</td>
+      <td><span class="copy-count">${item.copyCount}</span></td>
+      <td class="td-actions">
+        <button class="btn btn-ghost btn-sm" data-action="edit" data-idx="${realIdx}">✏️</button>
+        <button class="btn btn-danger  btn-sm" data-action="delete" data-idx="${realIdx}">🗑</button>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  });
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ─── Edit inline ──────────────────────────────────────────────────────────────
+function editTag(idx) {
+  const item = tags[idx];
+  const tbody = document.getElementById('tag-tbody');
+  const tr = tbody.querySelector(`tr[data-idx="${idx}"]`);
+  if (!tr) return;
+
+  const typeOptions = Object.keys(TYPE_COLORS)
+    .map(t => `<option value="${t}" ${t === item.type ? 'selected' : ''}>${t.charAt(0).toUpperCase()+t.slice(1)}</option>`)
+    .join('');
+
+  tr.innerHTML = `
+    <td style="color:#aaa;font-size:11px">${idx + 1}</td>
+    <td><input class="inline-edit" id="edit-content" value="${escHtml(item.content)}" /></td>
+    <td>
+      <select class="inline-edit" id="edit-type" style="padding:4px 8px">
+        ${typeOptions}
+      </select>
+    </td>
+    <td><input class="inline-edit" id="edit-desc" value="${escHtml(item.desc)}" placeholder="optional" /></td>
+    <td><span class="copy-count">${item.copyCount}</span></td>
+    <td class="td-actions">
+      <button class="btn btn-success btn-sm" data-action="save-edit" data-idx="${idx}">✅</button>
+      <button class="btn btn-ghost   btn-sm" data-action="cancel-edit">✖</button>
+    </td>
+  `;
+
+  tr.querySelector('#edit-content').focus();
+}
+
+// ─── Table delegation ─────────────────────────────────────────────────────────
+document.getElementById('tag-tbody').addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const idx = parseInt(btn.dataset.idx);
+
+  switch (btn.dataset.action) {
+    case 'delete':
+      if (confirm(`Delete "${tags[idx].content}"?`)) {
+        tags.splice(idx, 1);
+        saveToStorage(true);
+        render();
+        toast('Tag deleted', 'error');
+      }
+      break;
+
+    case 'edit':
+      editTag(idx);
+      break;
+
+    case 'save-edit': {
+      const content = document.getElementById('edit-content')?.value.trim();
+      const type    = document.getElementById('edit-type')?.value;
+      const desc    = document.getElementById('edit-desc')?.value.trim();
+      if (!content) { toast('Content cannot be empty', 'error'); return; }
+      tags[idx] = { ...tags[idx], content, type, desc };
+      saveToStorage(true);
+      render();
+      toast('Tag updated ✅', 'success');
+      break;
+    }
+
+    case 'cancel-edit':
+      render();
+      break;
+  }
+});
+
+// ─── Add tag ──────────────────────────────────────────────────────────────────
+document.getElementById('btn-add').addEventListener('click', () => {
+  const content = document.getElementById('new-content').value.trim();
+  const type    = document.getElementById('new-type').value;
+  const desc    = document.getElementById('new-desc').value.trim();
+
+  if (!content) { toast('Please enter a tag label', 'error'); return; }
+
+  const exists = tags.some(t => t.content.toLowerCase() === content.toLowerCase() && t.type === type);
+  if (exists) { toast('A tag with this content & type already exists', 'error'); return; }
+
+  tags.push({ content, type, desc, copyCount: 0 });
+  saveToStorage(true);
+  render();
+  toast(`Added: ${content}`, 'success');
+
+  document.getElementById('new-content').value = '';
+  document.getElementById('new-desc').value = '';
+  document.getElementById('new-content').focus();
+});
+
+// Enter key to add
+document.getElementById('new-content').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('btn-add').click();
+});
+
+// ─── Save all ─────────────────────────────────────────────────────────────────
+document.getElementById('btn-save-all').addEventListener('click', () => saveToStorage(false));
+
+// ─── Clear all ────────────────────────────────────────────────────────────────
+document.getElementById('btn-clear-all').addEventListener('click', () => {
+  if (confirm('Delete ALL tags? This cannot be undone.')) {
+    tags = [];
+    saveToStorage(true);
+    render();
+    toast('All tags cleared', 'error');
+  }
+});
+
+// ─── Search ───────────────────────────────────────────────────────────────────
+document.getElementById('search-tags').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  renderTable();
+});
+
+// ─── Sort ─────────────────────────────────────────────────────────────────────
+document.getElementById('btn-sort-content').addEventListener('click', () => {
+  tags.sort((a, b) => a.content.localeCompare(b.content));
+  render();
+});
+
+document.getElementById('btn-sort-type').addEventListener('click', () => {
+  tags.sort((a, b) => a.type.localeCompare(b.type) || a.content.localeCompare(b.content));
+  render();
+});
+
+// ─── Import / Export ──────────────────────────────────────────────────────────
+document.getElementById('btn-export').addEventListener('click', () => {
+  document.getElementById('json-area').value = JSON.stringify(tags, null, 2);
+  toast('Exported to text area');
+});
+
+document.getElementById('btn-copy-json').addEventListener('click', () => {
+  const text = JSON.stringify(tags, null, 2);
+  navigator.clipboard.writeText(text)
+    .then(() => toast('Copied to clipboard ✅', 'success'))
+    .catch(() => toast('Copy failed – use Export instead', 'error'));
+});
+
+document.getElementById('btn-import').addEventListener('click', () => {
+  const raw = document.getElementById('json-area').value.trim();
+  if (!raw) { toast('Paste JSON first', 'error'); return; }
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('Expected a JSON array');
+
+    const imported = parsed
+      .filter(item => item.content)
+      .map(normaliseItem);
+
+    if (imported.length === 0) throw new Error('No valid items found (each needs "content")');
+
+    const merge = confirm(`Import ${imported.length} tags?\n\nOK = Merge with existing\nCancel = Replace all`);
+    if (merge) {
+      // Merge: add only new ones
+      let added = 0;
+      imported.forEach(newItem => {
+        const dup = tags.find(t =>
+          t.content.toLowerCase() === newItem.content.toLowerCase() && t.type === newItem.type
+        );
+        if (!dup) { tags.push(newItem); added++; }
+      });
+      saveToStorage(true);
+      render();
+      toast(`Merged: ${added} new tags added`, 'success');
+    } else {
+      tags = imported;
+      saveToStorage(true);
+      render();
+      toast(`Replaced with ${imported.length} tags`, 'success');
+    }
+  } catch (err) {
+    toast(`Import failed: ${err.message}`, 'error');
+  }
+});
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+loadFromStorage();
+</script>
+</body>
+</html>

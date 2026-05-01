@@ -1,0 +1,323 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      background: #f0f2f5;
+      color: #333;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ─────────────────────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        "header header"
+        "sidebar main";
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────── */
+    header {
+      grid-area: header;
+      background: linear-gradient(135deg, #1565C0 0%, #1976D2 100%);
+      color: white;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+    header p  { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+
+    .header-actions { display: flex; gap: 10px; }
+
+    /* ── Sidebar ─────────────────────────────────── */
+    aside {
+      grid-area: sidebar;
+      background: #fff;
+      border-right: 1px solid #e0e0e0;
+      padding: 24px 16px;
+      overflow-y: auto;
+    }
+
+    .sidebar-section { margin-bottom: 28px; }
+    .sidebar-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #888;
+      margin-bottom: 10px;
+      padding: 0 8px;
+    }
+
+    .stat-card {
+      background: #f8f9fa;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card .stat-value { font-size: 28px; font-weight: 700; color: #1976D2; }
+    .stat-card .stat-label { font-size: 12px; color: #777; margin-top: 2px; }
+
+    .type-pill-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .type-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .type-pill:hover { opacity: 0.9; }
+    .type-pill .pill-count { font-size: 11px; opacity: 0.85; }
+
+    /* ── Main ────────────────────────────────────── */
+    main {
+      grid-area: main;
+      padding: 28px 32px;
+      overflow-y: auto;
+    }
+
+    /* ── Cards ───────────────────────────────────── */
+    .card {
+      background: #fff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: #222;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Form fields ─────────────────────────────── */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 12px; font-weight: 600; color: #555; }
+
+    input[type="text"], select {
+      padding: 9px 12px;
+      border: 1.5px solid #d0d0d0;
+      border-radius: 7px;
+      font-size: 13px;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: #1976D2;
+    }
+
+    /* ── Buttons ─────────────────────────────────── */
+    .btn {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary   { background: #1976D2; color: white; }
+    .btn-primary:hover { background: #1565C0; }
+
+    .btn-success   { background: #388E3C; color: white; }
+    .btn-success:hover { background: #2E7D32; }
+
+    .btn-warning   { background: #F57C00; color: white; }
+    .btn-warning:hover { background: #E65100; }
+
+    .btn-danger    { background: #D32F2F; color: white; }
+    .btn-danger:hover { background: #B71C1C; }
+
+    .btn-ghost {
+      background: transparent;
+      color: #666;
+      border: 1.5px solid #ccc;
+    }
+
+    .btn-ghost:hover { background: #f5f5f5; border-color: #999; }
+
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* ── Tag table ───────────────────────────────── */
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 12px;
+    }
+
+    #search-tags {
+      padding: 8px 12px;
+      border: 1.5px solid #d0d0d0;
+      border-radius: 7px;
+      font-size: 13px;
+      width: 240px;
+    }
+
+    #search-tags:focus { outline: none; border-color: #1976D2; }
+
+    .toolbar-right { display: flex; gap: 8px; }
+
+    .tag-table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      background: #f5f6f8;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 700;
+      font-size: 12px;
+      color: #555;
+      border-bottom: 2px solid #e0e0e0;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    thead th:hover { background: #eef0f3; }
+
+    tbody tr {
+      border-bottom: 1px solid #f0f0f0;
+      transition: background 0.1s;
+    }
+
+    tbody tr:hover { background: #fafbfc; }
+
+    tbody td { padding: 10px 14px; vertical-align: middle; }
+
+    .td-actions { display: flex; gap: 6px; }
+
+    .type-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+    }
+
+    .copy-count {
+      display: inline-block;
+      background: #e8f0fe;
+      color: #1565C0;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    /* Inline edit */
+    .inline-edit {
+      padding: 4px 8px;
+      border: 1.5px solid #1976D2;
+      border-radius: 5px;
+      font-size: 13px;
+      width: 100%;
+    }
+
+    /* ── JSON import/export ──────────────────────── */
+    textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1.5px solid #d0d0d0;
+      border-radius: 7px;
+      font-size: 12px;
+      font-family: 'Courier New', monospace;
+      resize: vertical;
+      min-height: 160px;
+    }
+
+    textarea:focus { outline: none; border-color: #1976D2; }
+
+    .json-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+
+    /* ── Toast ───────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #323232;
+      color: white;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.25s ease;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: #2E7D32; }
+    #toast.error   { background: #C62828; }
+
+    /* ── Empty ───────────────────────────────────── */
+    .empty-row td {
+      text-align: center;
+      color: #aaa;
+      padding: 32px;
+      font-style: italic;
+    }
+
+    /* ── Chip group filter ───────────────────────── */
+    .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+
+    .chip {
+      padding: 4px 12px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.15s;
+      color: white;
+    }
+
+    .chip.inactive { opacity: 0.45; }
+    .chip:hover { opacity: 1; }
+    .chip.all { background: #555; }
